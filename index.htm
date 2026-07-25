@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>INFINITI | Интерактивная Лаборатория Производных</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&family=Montserrat:wght@300;400;600;800&display=swap');
+
+        :root {
+            --accent: #00f2ff;
+            --accent-dark: #00666b;
+            --bg-dark: #0a0f18;
+            --card-bg: #161e2d;
+        }
+
+        /* Глобальные фиксы границ */
+        * { box-sizing: border-box; }
+        html, body {
+            max-width: 100vw;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--bg-dark);
+            color: #e2e8f0;
+            scroll-behavior: smooth;
+        }
+
+        /* Адаптивность формул MathJax */
+        mjx-container {
+            max-width: 100% !important;
+            overflow-x: auto !important;
+            overflow-y: hidden !important;
+            display: inline-block !important;
+        }
+
+        .mono { font-family: 'JetBrains Mono', monospace; }
+
+        .neo-gradient {
+            background: linear-gradient(135deg, var(--accent), #7000ff);
+        }
+
+        .sidebar-item {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-left: 4px solid transparent;
+        }
+
+        .sidebar-item.active {
+            background: rgba(0, 242, 255, 0.1);
+            border-left-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .glass {
+            background: rgba(22, 30, 45, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.5s ease-out; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .formula-card:hover .formula-overlay { opacity: 1; }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            background: #2d3748;
+            height: 6px;
+            border-radius: 5px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: var(--accent);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--accent);
+        }
+
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: var(--bg-dark); }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #2d3748; border-radius: 10px; }
+
+        .fact-card {
+            border-radius: 1rem;
+            padding: 1.5rem;
+            background: linear-gradient(45deg, #161e2d, #1c263b);
+            border: 1px solid rgba(0, 242, 255, 0.1);
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- Sidebar Navigation -->
+    <aside class="w-72 bg-[#0d131f] border-r border-white/5 flex flex-col z-50">
+        <div class="p-6">
+            <div class="flex items-center gap-3 mb-8">
+                <div class="w-10 h-10 bg-yellow-500 rounded-lg flex items-center justify-center shadow-lg shadow-yellow-500/20">
+                    <i data-lucide="graduation-cap" class="text-black w-6 h-6"></i>
+                </div>
+                <h1 class="text-xl font-extrabold tracking-tighter uppercase">Шопен <span class="text-[10px] block font-light text-yellow-500">Мастерская Математики</span></h1>
+            </div>
+
+            <nav class="space-y-1">
+                <button onclick="switchTab('intro')" class="sidebar-item active w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/5" data-tab="intro">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i> <span class="text-sm">Приветствие</span>
+                </button>
+                <button onclick="switchTab('theory-deep')" class="sidebar-item w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/5" data-tab="theory-deep">
+                    <i data-lucide="microscope" class="w-4 h-4"></i> <span class="text-sm">Суть (Предел)</span>
+                </button>
+                <button onclick="switchTab('geometry')" class="sidebar-item w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/5" data-tab="geometry">
+                    <i data-lucide="line-chart" class="w-4 h-4"></i> <span class="text-sm">Геометрия</span>
+                </button>
+                <button onclick="switchTab('physics')" class="sidebar-item w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/5" data-tab="physics">
+                    <i data-lucide="rocket" class="w-4 h-4"></i> <span class="text-sm">Физика</span>
+                </button>
+                <button onclick="switchTab('rules')" class="sidebar-item w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/5" data-tab="rules">
+                    <i data-lucide="book-open" class="w-4 h-4"></i> <span class="text-sm">Шпаргалка</span>
+                </button>
+                <button onclick="switchTab('optimization')" class="sidebar-item w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/5" data-tab="optimization">
+                    <i data-lucide="trending-up" class="w-4 h-4"></i> <span class="text-sm">Экстремумы</span>
+                </button>
+                <button onclick="switchTab('practice')" class="sidebar-item w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/5" data-tab="practice">
+                    <i data-lucide="layout-list" class="w-4 h-4"></i> <span class="text-sm">Тренажер</span>
+                </button>
+                <button onclick="switchTab('sandbox')" class="sidebar-item w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/5" data-tab="sandbox">
+                    <i data-lucide="box" class="w-4 h-4"></i> <span class="text-sm">Песочница</span>
+                </button>
+                <button onclick="switchTab('facts')" class="sidebar-item w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/5" data-tab="facts">
+                    <i data-lucide="lightbulb" class="w-4 h-4"></i> <span class="text-sm">Факты</span>
+                </button>
+            </nav>
+        </div>
+
+        <div class="mt-auto p-6 border-t border-white/5 bg-black/20 text-center">
+            <p class="text-[10px] text-slate-500 uppercase tracking-widest">Учись вместе с</p>
+            <p class="text-sm font-bold text-yellow-500">ШОПЕНОМ</p>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-y-auto custom-scroll relative">
+
+        <!-- Background Elements -->
+        <div class="fixed top-0 left-0 w-full h-full pointer-events-none opacity-50 z-0">
+            <div class="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] bg-cyan-500/10 blur-[120px] rounded-full"></div>
+            <div class="absolute bottom-[-10%] left-[20%] w-[30%] h-[30%] bg-purple-500/10 blur-[120px] rounded-full"></div>
+        </div>
+
+        <!-- Content Container -->
+        <div class="max-w-6xl mx-auto p-8 relative z-10">
+
+            <!-- TAB: INTRO -->
+            <div id="tab-intro" class="tab-content active space-y-12 max-w-full overflow-hidden">
+                <header class="space-y-6">
+                    <div class="inline-block px-4 py-1 bg-yellow-500/10 border border-yellow-500/20 rounded-full text-yellow-500 text-xs font-bold uppercase tracking-widest">
+                        Привет от Шопена! 👋
+                    </div>
+                    <h2 class="text-5xl md:text-6xl font-black italic tracking-tight uppercase break-words leading-tight">
+                        Разбираем <span class="text-yellow-500 underline decoration-2 underline-offset-8">Производную</span> <br>раз и навсегда
+                    </h2>
+                    <p class="text-xl text-slate-300 max-w-3xl leading-relaxed">
+                        Привет! Я Шопен, и я здесь, чтобы доказать: производная — это не страшный значок в учебнике, а твой личный спидометр в мире математики. Готов? Погнали!
+                    </p>
+                </header>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-2 glass p-10 rounded-[2rem] border-t-4 border-yellow-500 space-y-8">
+                        <div>
+                            <h3 class="text-3xl font-bold mb-4 flex items-center gap-3 text-white">
+                                <i data-lucide="help-circle" class="text-yellow-500"></i> Что это вообще такое?
+                            </h3>
+                            <div class="space-y-6 text-slate-300">
+                                <p>
+                                    Представь, что ты едешь на велосипеде. <b>Расстояние</b>, которое ты проехал — это твоя функция. Но как понять, с какой силой ты давил на педали <b>ровно в 12:05:01</b>?
+                                </p>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="p-5 bg-white/5 rounded-2xl border border-white/5">
+                                        <div class="text-yellow-500 font-bold mb-2 text-sm uppercase">Обычный подход:</div>
+                                        <p class="text-xs">Делим пройденный путь на потраченное время. Получаем <b>среднюю</b> скорость за весь путь.</p>
+                                    </div>
+                                    <div class="p-5 bg-yellow-500/10 rounded-2xl border border-yellow-500/20">
+                                        <div class="text-yellow-500 font-bold mb-2 text-sm uppercase">Подход Шопена:</div>
+                                        <p class="text-xs">Мы смотрим на изменение пути за <b>микроскопический</b> миг. Это и есть производная — <b>мгновенная скорость</b>.</p>
+                                    </div>
+                                </div>
+                                <p class="text-sm border-l-2 border-slate-700 pl-4 italic">
+                                    "Производная показывает, как быстро меняется функция прямо здесь и прямо сейчас."
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-6">
+                        <div class="glass p-8 rounded-[2rem] flex flex-col items-center justify-center text-center">
+                            <h4 class="text-xs font-bold uppercase text-slate-500 mb-6 tracking-widest">Математический облик</h4>
+                            <div class="text-3xl font-mono text-yellow-500 mb-4 whitespace-nowrap overflow-x-auto w-full pb-2">
+                                $$f'(x) = \lim_{\Delta x \to 0} \frac{\Delta y}{\Delta x}$$
+                            </div>
+                            <p class="text-[10px] text-slate-500 leading-relaxed uppercase">
+                                Дельта Игрек (изменение высоты) <br> на Дельта Икс (изменение времени)
+                            </p>
+                        </div>
+                        <div class="bg-gradient-to-br from-yellow-500 to-orange-600 p-8 rounded-[2rem] text-black">
+                            <i data-lucide="lightbulb" class="w-8 h-8 mb-4"></i>
+                            <h4 class="font-bold text-lg mb-2 leading-tight">Запомни метафору:</h4>
+                            <p class="text-sm font-medium opacity-90">Функция — это гора. <br>Производная — это крутизна склона под твоими ногами в конкретном месте.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="p-6 glass rounded-2xl">
+                        <div class="text-yellow-500 font-black text-2xl mb-2">01</div>
+                        <div class="font-bold text-sm mb-1 uppercase">Скорость</div>
+                        <p class="text-xs text-slate-400">Производная от пути — это твоя скорость.</p>
+                    </div>
+                    <div class="p-6 glass rounded-2xl">
+                        <div class="text-yellow-500 font-black text-2xl mb-2">02</div>
+                        <div class="font-bold text-sm mb-1 uppercase">Ускорение</div>
+                        <p class="text-xs text-slate-400">Производная от скорости — это ускорение.</p>
+                    </div>
+                    <div class="p-6 glass rounded-2xl">
+                        <div class="text-yellow-500 font-black text-2xl mb-2">03</div>
+                        <div class="font-bold text-sm mb-1 uppercase">Прибыль</div>
+                        <p class="text-xs text-slate-400">В экономике это "предельный доход".</p>
+                    </div>
+                    <div class="p-6 glass rounded-2xl">
+                        <div class="text-yellow-500 font-black text-2xl mb-2">04</div>
+                        <div class="font-bold text-sm mb-1 uppercase">Нейросети</div>
+                        <p class="text-xs text-slate-400">Они учатся, минимизируя ошибку через производные.</p>
+                    </div>
+                </div>
+
+                <div class="text-center py-12">
+                    <button onclick="switchTab('theory-deep')" class="px-12 py-5 bg-yellow-500 text-black font-black rounded-2xl uppercase tracking-widest hover:scale-105 transition-all shadow-xl shadow-yellow-500/20">
+                        Погнали дальше, Шопен! 🚀
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB: THEORY DEEP -->
+            <div id="tab-theory-deep" class="tab-content space-y-8 max-w-full overflow-hidden">
+                <header>
+                    <h2 class="text-4xl font-bold uppercase tracking-tight">Суть: Геометрия предела</h2>
+                    <p class="text-slate-400 mt-2">Посмотри, как \(h\) стремится к нулю и секущая превращается в касательную.</p>
+                </header>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-2 glass p-6 rounded-3xl">
+                        <canvas id="limitCanvas" class="w-full h-[400px] rounded-xl bg-black/20"></canvas>
+                        <div class="mt-6 space-y-4">
+                            <div class="flex items-center gap-4">
+                                <span class="text-xs font-bold mono text-cyan-400">h = <span id="hValue">1.00</span></span>
+                                <input type="range" id="hSlider" min="0.01" max="2" step="0.01" value="1" class="flex-1">
+                                <span class="text-xs text-slate-500 italic">Двигай, чтобы приблизить точки</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="glass p-6 rounded-2xl">
+                            <h4 class="font-bold mb-4 text-sm uppercase text-cyan-400">Что происходит?</h4>
+                            <div class="space-y-4 text-sm text-slate-400 leading-relaxed">
+                                <p><b class="text-white">Зеленая линия</b> — это секущая. Она проходит через две точки: \(x\) и \(x+h\).</p>
+                                <p><b class="text-white">Белая пунктирная</b> — это идеальная касательная (предел).</p>
+                                <p>Когда ты уменьшаешь <b class="text-cyan-400">h</b>, зеленая линия сливается с белой. В этом и есть магия дифференцирования!</p>
+                            </div>
+                        </div>
+                        <div class="p-6 bg-purple-500/10 border border-purple-500/20 rounded-2xl">
+                            <h4 class="text-sm font-bold text-purple-400 mb-2">Зачем это нужно?</h4>
+                            <p class="text-xs text-slate-400">Так мы доказываем все правила. Например, почему \((x^2)' = 2x\). Мы просто подставляем \(x^2\) в формулу предела и сокращаем \(h\).</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: OPTIMIZATION -->
+            <div id="tab-optimization" class="tab-content space-y-8 max-w-full overflow-hidden">
+                <header>
+                    <h2 class="text-4xl font-bold uppercase tracking-tight">Экстремумы и Оптимизация</h2>
+                    <p class="text-slate-400 mt-2">Как найти самую высокую или низкую точку, не рисуя весь график?</p>
+                </header>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="glass p-8 rounded-3xl space-y-6">
+                        <h3 class="text-2xl font-bold flex items-center gap-2 text-yellow-400">
+                            <i data-lucide="arrow-up-circle"></i> Точки максимума и минимума
+                        </h3>
+                        <p class="text-slate-400 text-sm">
+                            В самой верхней точке горы или на дне ямы касательная становится <b>горизонтальной</b>.
+                            А это значит, что её наклон (производная) равен <b>нулю</b>.
+                        </p>
+                        <div class="space-y-3">
+                            <div class="flex items-center gap-3 p-3 bg-black/30 rounded-lg border border-white/5">
+                                <div class="w-8 h-8 rounded-full bg-cyan-500/20 flex items-center justify-center text-cyan-400 font-bold">1</div>
+                                <div class="text-xs">Находим производную \(f'(x)\)</div>
+                            </div>
+                            <div class="flex items-center gap-3 p-3 bg-black/30 rounded-lg border border-white/5">
+                                <div class="w-8 h-8 rounded-full bg-cyan-500/20 flex items-center justify-center text-cyan-400 font-bold">2</div>
+                                <div class="text-xs">Решаем уравнение \(f'(x) = 0\)</div>
+                            </div>
+                            <div class="flex items-center gap-3 p-3 bg-black/30 rounded-lg border border-white/5">
+                                <div class="w-8 h-8 rounded-full bg-cyan-500/20 flex items-center justify-center text-cyan-400 font-bold">3</div>
+                                <div class="text-xs">Проверяем смену знака (с + на - это Макс, с - на + это Мин)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass p-8 rounded-3xl space-y-6 flex flex-col justify-center border-t-4 border-yellow-500">
+                        <h3 class="text-2xl font-bold">Пример: Бизнес</h3>
+                        <p class="text-slate-400 text-sm">
+                            Допустим, прибыль компании описывается функцией \(P(x) = -x^2 + 10x - 5\), где \(x\) — количество товара.
+                        </p>
+                        <div class="p-4 bg-white/5 rounded-xl font-mono text-xs space-y-2">
+                            <p>1. Ищем производную: <span class="text-cyan-400">P'(x) = -2x + 10</span></p>
+                            <p>2. Приравниваем к нулю: <span class="text-cyan-400">-2x + 10 = 0  => x = 5</span></p>
+                            <p>3. Вывод: Чтобы получить <b>максимальную</b> прибыль, нужно продать 5 единиц товара.</p>
+                        </div>
+                        <p class="text-[10px] text-slate-500 italic">Это и есть основа всей современной экономики и машинного обучения — поиск идеальной точки.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: GEOMETRY -->
+            <div id="tab-geometry" class="tab-content space-y-12">
+                <header>
+                    <h2 class="text-4xl font-bold uppercase tracking-tight">Геометрический смысл</h2>
+                    <p class="text-slate-400 mt-2">Касательная — это "лучшее" приближение функции в точке.</p>
+                </header>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-2 glass p-6 rounded-3xl relative">
+                        <div class="absolute top-4 left-4 bg-black/60 px-3 py-1 rounded text-xs mono text-cyan-400 border border-cyan-400/30 z-10">
+                            f(x) = sin(x) + 0.5x²
+                        </div>
+                        <canvas id="geoCanvas" class="w-full h-[450px] rounded-2xl"></canvas>
+                        <div class="mt-6 flex items-center gap-6 p-4 bg-white/5 rounded-2xl">
+                            <div class="flex-1">
+                                <label class="text-xs uppercase text-slate-500 block mb-2">Двигай точку касания (x)</label>
+                                <input type="range" id="geoSlider" min="-4" max="4" step="0.01" value="0" class="w-full">
+                            </div>
+                            <div class="text-right">
+                                <div class="text-xs text-slate-500 uppercase">Уклон (f')</div>
+                                <div id="slopeVal" class="text-3xl font-bold text-cyan-400">0.00</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-6">
+                        <div class="glass p-6 rounded-3xl">
+                            <h4 class="font-bold mb-4 flex items-center gap-2"><i data-lucide="info"></i> Что мы видим?</h4>
+                            <ul class="space-y-4 text-sm text-slate-300">
+                                <li class="flex gap-3">
+                                    <span class="w-5 h-5 rounded bg-blue-500 flex-shrink-0"></span>
+                                    <span><b>Синяя линия:</b> График самой функции f(x).</span>
+                                </li>
+                                <li class="flex gap-3">
+                                    <span class="w-5 h-5 rounded bg-cyan-400 flex-shrink-0"></span>
+                                    <span><b>Оранжевая линия:</b> Касательная. Её угловой коэффициент равен производной.</span>
+                                </li>
+                                <li class="flex gap-3">
+                                    <span class="w-5 h-5 rounded bg-red-500 flex-shrink-0"></span>
+                                    <span><b>Красная точка:</b> Точка "сейчас". Здесь мы вычисляем изменения.</span>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="p-6 bg-cyan-900/20 border border-cyan-500/30 rounded-3xl">
+                            <p class="text-sm italic">
+                                "Заметил? Когда график идет вверх, касательная наклонена вправо (производная положительна). В пиковых точках она горизонтальна — там производная равна нулю!"
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: PHYSICS -->
+            <div id="tab-physics" class="tab-content space-y-8">
+                <header>
+                    <h2 class="text-4xl font-bold uppercase tracking-tight">Физический смысл</h2>
+                    <p class="text-slate-400 mt-2">Производная — это скорость процесса.</p>
+                </header>
+
+                <div class="glass p-8 rounded-3xl">
+                    <div class="grid md:grid-cols-2 gap-12 items-center">
+                        <div class="space-y-6">
+                            <h3 class="text-2xl font-bold text-orange-400">Симуляция запуска</h3>
+                            <p class="text-slate-300">
+                                Пусть положение ракеты задается функцией: <br>
+                                <span class="mono text-xl text-white">S(t) = t² (равноускоренное движение)</span>
+                            </p>
+                            <div class="space-y-4">
+                                <div class="p-4 bg-black/40 rounded-xl border-l-4 border-cyan-400">
+                                    <div class="text-xs uppercase text-slate-500">Первая производная S'(t)</div>
+                                    <div class="text-xl font-bold">Скорость (v) = 2t</div>
+                                </div>
+                                <div class="p-4 bg-black/40 rounded-xl border-l-4 border-purple-400">
+                                    <div class="text-xs uppercase text-slate-500">Вторая производная S''(t)</div>
+                                    <div class="text-xl font-bold">Ускорение (a) = 2</div>
+                                </div>
+                            </div>
+                            <button onclick="launchRocket()" id="launchBtn" class="w-full py-4 bg-orange-600 hover:bg-orange-500 text-white font-black rounded-xl uppercase tracking-widest transition-all">Запуск ракеты!</button>
+                        </div>
+                        <div class="relative h-96 bg-slate-900 rounded-2xl overflow-hidden border border-white/10 flex items-end justify-center pb-10">
+                            <!-- Stars/Grid background -->
+                            <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(circle, #fff 1px, transparent 1px); background-size: 20px 20px;"></div>
+
+                            <div id="rocket" class="relative z-10 transition-transform duration-100 ease-linear" style="transform: translateY(0)">
+                                <i data-lucide="rocket" class="w-16 h-16 text-white fill-white"></i>
+                                <div id="exhaust" class="hidden absolute top-full left-1/2 -translate-x-1/2 w-4 h-20 bg-gradient-to-b from-orange-500 to-transparent blur-sm animate-pulse"></div>
+                            </div>
+
+                            <div class="absolute bottom-4 left-4 space-y-1">
+                                <div class="text-[10px] uppercase text-slate-500">Телеметрия</div>
+                                <div class="text-xs">Высота: <span id="teleHeight" class="mono text-cyan-400">0</span> м</div>
+                                <div class="text-xs">Скорость: <span id="teleSpeed" class="mono text-orange-400">0</span> м/с</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: RULES -->
+            <div id="tab-rules" class="tab-content space-y-8">
+                <header>
+                    <h2 class="text-4xl font-bold uppercase tracking-tight">Шпаргалка Мастера</h2>
+                    <p class="text-slate-400 mt-2">Основные правила, которые нужно знать наизусть, чтобы щелкать задачи как орешки.</p>
+                </header>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Rule 1 -->
+                    <div class="glass p-6 rounded-2xl border-t-4 border-cyan-500 hover:scale-[1.02] transition-transform">
+                        <div class="text-xs uppercase text-slate-500 mb-2">Степенная функция</div>
+                        <div class="text-2xl font-mono text-white mb-4">$$(x^n)' = n \cdot x^{n-1}$$</div>
+                        <p class="text-xs text-slate-400">Степень "падает" вперед как коэффициент, а сама уменьшается на единицу.</p>
+                        <div class="mt-4 pt-4 border-t border-white/5 text-[10px] mono text-cyan-500">Пример: (x³)' = 3x²</div>
+                    </div>
+                    <!-- Rule 2 -->
+                    <div class="glass p-6 rounded-2xl border-t-4 border-purple-500 hover:scale-[1.02] transition-transform">
+                        <div class="text-xs uppercase text-slate-500 mb-2">Константа</div>
+                        <div class="text-2xl font-mono text-white mb-4">$$(C)' = 0$$</div>
+                        <p class="text-xs text-slate-400">Числа не меняются, поэтому их скорость изменения всегда равна нулю.</p>
+                        <div class="mt-4 pt-4 border-t border-white/5 text-[10px] mono text-purple-500">Пример: (42)' = 0</div>
+                    </div>
+                    <!-- Rule 3 -->
+                    <div class="glass p-6 rounded-2xl border-t-4 border-green-500 hover:scale-[1.02] transition-transform">
+                        <div class="text-xs uppercase text-slate-500 mb-2">Тригонометрия</div>
+                        <div class="text-2xl font-mono text-white mb-4">$$(\sin x)' = \cos x$$</div>
+                        <p class="text-xs text-slate-400">Синус переходит в косинус. А косинус в минус синус!</p>
+                        <div class="mt-4 pt-4 border-t border-white/5 text-[10px] mono text-green-500">Важно: $(\cos x)' = -\sin x$</div>
+                    </div>
+                    <!-- Rule 4 -->
+                    <div class="glass p-6 rounded-2xl border-t-4 border-red-500 hover:scale-[1.02] transition-transform">
+                        <div class="text-xs uppercase text-slate-500 mb-2">Экспонента</div>
+                        <div class="text-2xl font-mono text-white mb-4">$$(e^x)' = e^x$$</div>
+                        <p class="text-xs text-slate-400">Самая ленивая функция. Её производная равна ей самой. Уникальный случай!</p>
+                        <div class="mt-4 pt-4 border-t border-white/5 text-[10px] mono text-red-500">Непобедимая функция</div>
+                    </div>
+                    <!-- Rule 5 -->
+                    <div class="glass p-6 rounded-2xl border-t-4 border-orange-500 hover:scale-[1.02] transition-transform">
+                        <div class="text-xs uppercase text-slate-500 mb-2">Произведение</div>
+                        <div class="text-2xl font-mono text-white mb-4">$$(uv)' = u'v + uv'$$</div>
+                        <p class="text-xs text-slate-400">Нельзя просто взять производные и умножить. Нужно действовать по очереди.</p>
+                        <div class="mt-4 pt-4 border-t border-white/5 text-[10px] mono text-orange-500">Правило Лейбница</div>
+                    </div>
+                    <!-- Rule 6 -->
+                    <div class="glass p-6 rounded-2xl border-t-4 border-yellow-500 hover:scale-[1.02] transition-transform">
+                        <div class="text-xs uppercase text-slate-500 mb-2">Сложная функция</div>
+                        <div class="text-2xl font-mono text-white mb-4">$$f(g(x))' = f'(g) \cdot g'$$</div>
+                        <p class="text-xs text-slate-400">Правило цепи (Chain Rule). Сначала берем производную "внешней" функции, потом "внутренней".</p>
+                        <div class="mt-4 pt-4 border-t border-white/5 text-[10px] mono text-yellow-500">Матрешка</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-12">
+                    <div class="bg-blue-900/20 border border-blue-500/30 p-8 rounded-3xl">
+                        <h3 class="text-xl font-bold mb-4 flex items-center gap-2 text-blue-400"><i data-lucide="layers"></i> Алгебра производных</h3>
+                        <ul class="space-y-4 text-sm text-slate-300">
+                            <li><b class="text-white">(f ± g)' = f' ± g'</b> — Производная суммы равна сумме производных.</li>
+                            <li><b class="text-white">(C · f)' = C · f'</b> — Константу можно выносить за знак производной.</li>
+                            <li><b class="text-white">(u · v)' = u'v + uv'</b> — Правило произведения (не просто умножение!).</li>
+                            <li><b class="text-white">(u / v)' = (u'v - uv') / v²</b> — Правило частного (самое громоздкое).</li>
+                        </ul>
+                    </div>
+                    <div class="bg-purple-900/20 border border-purple-500/30 p-8 rounded-3xl">
+                        <h3 class="text-xl font-bold mb-4 flex items-center gap-2 text-purple-400"><i data-lucide="graduation-cap"></i> Важные нюансы</h3>
+                        <p class="text-sm text-slate-300 leading-relaxed">
+                            Не у каждой функции есть производная. Если на графике есть <b>острый угол</b> (как у модуля |x| в нуле) или <b>разрыв</b>, то производной в этой точке не существует.
+                            <br><br>
+                            Функция должна быть "гладкой", чтобы мы могли провести к ней уникальную касательную.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: PRACTICE -->
+            <div id="tab-practice" class="tab-content space-y-8">
+                <header class="flex justify-between items-end">
+                    <div>
+                        <h2 class="text-4xl font-bold uppercase tracking-tight">Тренажер</h2>
+                        <p class="text-slate-400 mt-2">Решай задачи, чтобы разблокировать статус Мастера Анализа.</p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs uppercase text-slate-500">Твой уровень</div>
+                        <div class="text-2xl font-bold text-cyan-400">Новичок</div>
+                    </div>
+                </header>
+
+                <div id="quiz-box" class="glass p-12 rounded-3xl text-center max-w-2xl mx-auto border-2 border-white/5 shadow-2xl">
+                    <div id="q-intro">
+                        <div class="w-20 h-20 bg-cyan-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
+                            <i data-lucide="brain" class="text-cyan-400 w-10 h-10"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-4">Готов к испытанию?</h3>
+                        <p class="text-slate-400 mb-8">10 вопросов разной сложности на время. Каждая ошибка отбрасывает тебя назад.</p>
+                        <button onclick="startAdvancedQuiz()" class="px-12 py-4 neo-gradient text-white font-black rounded-2xl uppercase tracking-widest shadow-xl shadow-cyan-500/20 active:scale-95 transition-all">Начать тест</button>
+                    </div>
+
+                    <div id="q-active" class="hidden space-y-8">
+                        <div class="flex justify-between items-center text-sm font-bold mono">
+                            <span class="text-slate-500">Вопрос <span id="q-num">1</span>/10</span>
+                            <span class="text-cyan-400">Счет: <span id="q-score">0</span></span>
+                        </div>
+                        <div class="py-10">
+                            <div class="text-xs uppercase text-slate-500 mb-4 tracking-widest">Найдите производную функции:</div>
+                            <div id="q-text" class="text-4xl font-mono text-white">f(x) = x³ + 5x</div>
+                        </div>
+                        <div id="q-options" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
+                            <!-- Buttons -->
+                        </div>
+                        <div id="q-feedback" class="h-6 text-sm font-bold"></div>
+                    </div>
+
+                    <div id="q-finish" class="hidden">
+                        <h3 class="text-3xl font-black mb-2">Результат: <span id="final-score" class="text-cyan-400">0/10</span></h3>
+                        <p id="final-msg" class="text-slate-400 mb-8">Неплохо для начала, но есть куда расти!</p>
+                        <button onclick="startAdvancedQuiz()" class="px-8 py-3 bg-white/10 hover:bg-white/20 rounded-xl transition-all">Повторить</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: SANDBOX -->
+            <div id="tab-sandbox" class="tab-content space-y-8">
+                <header>
+                    <h2 class="text-4xl font-bold uppercase tracking-tight">Цифровая Песочница</h2>
+                    <p class="text-slate-400 mt-2">Вводи любую функцию и изучай её поведение. Лаборатория сама вычислит производную.</p>
+                </header>
+
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+                    <div class="lg:col-span-1 space-y-6">
+                        <div class="glass p-6 rounded-2xl space-y-4">
+                            <div>
+                                <label class="text-[10px] uppercase text-slate-500 font-bold block mb-2 tracking-widest">Функция f(x)</label>
+                                <input type="text" id="sandboxInput" value="x^3 - 3*x" class="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 font-mono text-cyan-400 focus:border-cyan-500 outline-none transition-all">
+                            </div>
+                            <div class="p-4 bg-white/5 rounded-xl">
+                                <div class="text-[10px] uppercase text-slate-500 mb-1">Производная f'(x)</div>
+                                <div id="sandboxDerivative" class="font-mono text-purple-400 text-sm overflow-hidden text-ellipsis italic">3*x^2 - 3</div>
+                            </div>
+                            <button onclick="updateSandboxChart()" class="w-full py-3 bg-cyan-500/20 border border-cyan-500/40 text-cyan-400 rounded-xl font-bold hover:bg-cyan-500/30 transition-all uppercase text-xs tracking-widest">Обновить график</button>
+                        </div>
+
+                        <div class="glass p-6 rounded-2xl">
+                            <h4 class="text-sm font-bold mb-4">Подсказки по синтаксису:</h4>
+                            <ul class="text-[11px] text-slate-400 space-y-2 mono">
+                                <li>x^2 - степень</li>
+                                <li>sin(x), cos(x)</li>
+                                <li>exp(x) - e^x</li>
+                                <li>log(x) - натуральный лог</li>
+                                <li>sqrt(x) - корень</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-3 glass p-6 rounded-3xl min-h-[500px]">
+                        <canvas id="sandboxChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: FACTS -->
+            <div id="tab-facts" class="tab-content space-y-12">
+                <header>
+                    <h2 class="text-4xl font-bold uppercase tracking-tight">Зал Славы и Фактов</h2>
+                    <p class="text-slate-400 mt-2">Почему производные изменили мир?</p>
+                </header>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
+                    <div class="space-y-6">
+                        <div class="fact-card relative overflow-hidden">
+                            <div class="absolute -right-4 -bottom-4 opacity-10">
+                                <i data-lucide="swords" class="w-32 h-32"></i>
+                            </div>
+                            <h3 class="text-xl font-bold mb-3 text-cyan-400">Великая битва: Ньютон vs Лейбниц</h3>
+                            <p class="text-slate-400 text-sm leading-relaxed">
+                                В конце XVII века два гения независимо друг от друга создали мат. анализ. Исаак Ньютон видел в нем физику (скорость), а Готфрид Лейбниц — геометрию и магию символов. Они судились годами за право называться первооткрывателями. Сегодня мы пользуемся обозначениями Лейбница ($dy/dx$), но думаем часто как Ньютон.
+                            </p>
+                        </div>
+                        <div class="fact-card border-purple-500/30">
+                            <h3 class="text-xl font-bold mb-3 text-purple-400">Нейросети и Градиентный спуск</h3>
+                            <p class="text-slate-400 text-sm leading-relaxed">
+                                Каждый раз, когда ChatGPT или Midjourney обучаются, они используют производные. Алгоритм "обратного распространения ошибки" — это гигантское применение цепного правила (Chain Rule). Без производных ИИ просто не смог бы понимать, в какую сторону менять свои "нейроны", чтобы давать лучший ответ.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="space-y-6">
+                        <div class="fact-card border-green-500/30">
+                            <h3 class="text-xl font-bold mb-3 text-green-400">Экономика: Предельная полезность</h3>
+                            <p class="text-slate-400 text-sm leading-relaxed">
+                                Экономисты называют производную "предельной величиной". Предельная выручка — это производная функции дохода. Она помогает бизнесу понять: стоит ли производить еще один товар или затраты превысят прибыль?
+                            </p>
+                        </div>
+                        <div class="fact-card border-orange-500/30">
+                            <h3 class="text-xl font-bold mb-3 text-orange-400">Почему мы не падаем с Земли?</h3>
+                            <p class="text-slate-400 text-sm leading-relaxed">
+                                Оптимизация — это поиск экстремумов (где производная равна нулю). От формы крыла самолета до формы бутылки кока-колы — всё рассчитывается через производные, чтобы минимизировать сопротивление или расход материала.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass p-10 rounded-3xl text-center">
+                    <h3 class="text-2xl font-black mb-4 uppercase">"Математика — это язык, на котором написана Вселенная"</h3>
+                    <p class="text-slate-500">— Галилео Галилей (и он был чертовски прав)</p>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // Инициализация иконок
+        lucide.createIcons();
+
+        // Переключение табов
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+
+            const target = document.getElementById('tab-' + tabId);
+            if(target) target.classList.add('active');
+
+            const btn = document.querySelector(`[data-tab="${tabId}"]`);
+            if(btn) btn.classList.add('active');
+
+            // Специфические инициализации
+            if(tabId === 'geometry') setTimeout(initGeoCanvas, 10);
+            if(tabId === 'sandbox') setTimeout(updateSandboxChart, 10);
+            if(tabId === 'theory-deep') setTimeout(initLimitCanvas, 10);
+        }
+
+        // --- ЛИМИТ (ПРЕДЕЛ): КАНВАС ---
+        let limitCanvas, limitCtx, hSlider;
+        function initLimitCanvas() {
+            limitCanvas = document.getElementById('limitCanvas');
+            if(!limitCanvas) return;
+            limitCtx = limitCanvas.getContext('2d');
+            hSlider = document.getElementById('hSlider');
+
+            limitCanvas.width = limitCanvas.offsetWidth;
+            limitCanvas.height = limitCanvas.offsetHeight;
+
+            drawLimit();
+            hSlider.oninput = drawLimit;
+        }
+
+        function drawLimit() {
+            const w = limitCanvas.width;
+            const h = limitCanvas.height;
+            const centerX = w / 3;
+            const centerY = h / 1.5;
+            const scale = 80;
+
+            limitCtx.clearRect(0, 0, w, h);
+
+            // Функция f(x) = 0.5 * x^2
+            const f = (x) => 0.4 * x * x;
+            const x0 = 0.8;
+            const hVal = parseFloat(hSlider.value);
+            document.getElementById('hValue').innerText = hVal.toFixed(2);
+
+            // Отрисовка кривой
+            limitCtx.strokeStyle = '#3b82f6';
+            limitCtx.lineWidth = 3;
+            limitCtx.beginPath();
+            for(let x = -1; x <= 4; x += 0.1) {
+                const px = centerX + x * scale;
+                const py = centerY - f(x) * scale;
+                if(x === -1) limitCtx.moveTo(px, py);
+                else limitCtx.lineTo(px, py);
+            }
+            limitCtx.stroke();
+
+            // Точки
+            const p1 = { x: x0, y: f(x0) };
+            const p2 = { x: x0 + hVal, y: f(x0 + hVal) };
+
+            const px1 = centerX + p1.x * scale;
+            const py1 = centerY - p1.y * scale;
+            const px2 = centerX + p2.x * scale;
+            const py2 = centerY - p2.y * scale;
+
+            // Секущая (Зеленая)
+            const slope = (p2.y - p1.y) / (p2.x - p1.x);
+            limitCtx.strokeStyle = '#4ade80';
+            limitCtx.setLineDash([]);
+            limitCtx.lineWidth = 2;
+            limitCtx.beginPath();
+            limitCtx.moveTo(px1 - 2*scale, py1 + (slope * 2)*scale);
+            limitCtx.lineTo(px2 + 2*scale, py2 - (slope * 2)*scale);
+            limitCtx.stroke();
+
+            // Касательная (Белая пунктирная)
+            const trueSlope = 0.8 * x0; // f'(x) = 0.8x
+            limitCtx.strokeStyle = 'rgba(255,255,255,0.4)';
+            limitCtx.setLineDash([5, 5]);
+            limitCtx.beginPath();
+            limitCtx.moveTo(px1 - 2*scale, py1 + (trueSlope * 2)*scale);
+            limitCtx.lineTo(px1 + 2*scale, py1 - (trueSlope * 2)*scale);
+            limitCtx.stroke();
+            limitCtx.setLineDash([]);
+
+            // Отрисовка точек
+            limitCtx.fillStyle = '#ef4444';
+            limitCtx.beginPath();
+            limitCtx.arc(px1, py1, 5, 0, Math.PI*2);
+            limitCtx.fill();
+            limitCtx.beginPath();
+            limitCtx.arc(px2, py2, 5, 0, Math.PI*2);
+            limitCtx.fill();
+
+            // Подписи
+            limitCtx.fillStyle = 'white';
+            limitCtx.font = '12px JetBrains Mono';
+            limitCtx.fillText("x", px1, py1 + 20);
+            limitCtx.fillText("x + h", px2, py2 + 20);
+        }
+
+        // --- ГЕОМЕТРИЯ: КАНВАС ---
+        let geoCanvas, geoCtx, geoSlider;
+        function initGeoCanvas() {
+            geoCanvas = document.getElementById('geoCanvas');
+            geoCtx = geoCanvas.getContext('2d');
+            geoSlider = document.getElementById('geoSlider');
+
+            // Установка размеров
+            geoCanvas.width = geoCanvas.offsetWidth;
+            geoCanvas.height = geoCanvas.offsetHeight;
+
+            drawGeo();
+            geoSlider.oninput = drawGeo;
+        }
+
+        function drawGeo() {
+            const w = geoCanvas.width;
+            const h = geoCanvas.height;
+            const centerX = w / 2;
+            const centerY = h / 2;
+            const scale = 50;
+
+            geoCtx.clearRect(0, 0, w, h);
+
+            // Отрисовка сетки
+            geoCtx.strokeStyle = 'rgba(255,255,255,0.05)';
+            geoCtx.beginPath();
+            for(let x = 0; x < w; x+=scale) { geoCtx.moveTo(x,0); geoCtx.lineTo(x,h); }
+            for(let y = 0; y < h; y+=scale) { geoCtx.moveTo(0,y); geoCtx.lineTo(w,y); }
+            geoCtx.stroke();
+
+            // Оси
+            geoCtx.strokeStyle = 'rgba(255,255,255,0.2)';
+            geoCtx.beginPath();
+            geoCtx.moveTo(0, centerY); geoCtx.lineTo(w, centerY);
+            geoCtx.moveTo(centerX, 0); geoCtx.lineTo(centerX, h);
+            geoCtx.stroke();
+
+            // Функция: f(x) = sin(x) + 0.1x²
+            const f = (x) => Math.sin(x) + 0.1 * x * x;
+            const df = (x) => Math.cos(x) + 0.2 * x;
+
+            geoCtx.strokeStyle = '#3b82f6';
+            geoCtx.lineWidth = 3;
+            geoCtx.beginPath();
+            for(let x = -10; x <= 10; x += 0.1) {
+                const px = centerX + x * scale;
+                const py = centerY - f(x) * scale;
+                if(x === -10) geoCtx.moveTo(px, py);
+                else geoCtx.lineTo(px, py);
+            }
+            geoCtx.stroke();
+
+            // Точка касания
+            const curX = parseFloat(geoSlider.value);
+            const curY = f(curX);
+            const slope = df(curX);
+
+            document.getElementById('slopeVal').innerText = slope.toFixed(2);
+
+            const px = centerX + curX * scale;
+            const py = centerY - curY * scale;
+
+            // Касательная line
+            geoCtx.strokeStyle = '#22d3ee';
+            geoCtx.lineWidth = 2;
+            geoCtx.beginPath();
+            const xRange = 4;
+            geoCtx.moveTo(px - xRange * scale, py + (slope * xRange) * scale);
+            geoCtx.lineTo(px + xRange * scale, py - (slope * xRange) * scale);
+            geoCtx.stroke();
+
+            // Точка
+            geoCtx.fillStyle = '#ef4444';
+            geoCtx.beginPath();
+            geoCtx.arc(px, py, 6, 0, Math.PI*2);
+            geoCtx.fill();
+            geoCtx.strokeStyle = 'white';
+            geoCtx.lineWidth = 2;
+            geoCtx.stroke();
+        }
+
+        // --- ФИЗИКА: РАКЕТА ---
+        let rocketInterval;
+        function launchRocket() {
+            const rocket = document.getElementById('rocket');
+            const exhaust = document.getElementById('exhaust');
+            const btn = document.getElementById('launchBtn');
+            const tH = document.getElementById('teleHeight');
+            const tS = document.getElementById('teleSpeed');
+
+            if (rocketInterval) return;
+
+            exhaust.classList.remove('hidden');
+            btn.disabled = true;
+            btn.innerText = "Полет...";
+
+            let t = 0;
+            rocketInterval = setInterval(() => {
+                t += 0.05;
+                const h = t * t * 5; // S = 5t^2
+                const v = 10 * t;    // V = 10t
+
+                rocket.style.transform = `translateY(-${h}px)`;
+                tH.innerText = Math.floor(h);
+                tS.innerText = v.toFixed(1);
+
+                if (h > 500) {
+                    clearInterval(rocketInterval);
+                    rocketInterval = null;
+                    setTimeout(() => {
+                        rocket.style.transition = "transform 2s ease-in";
+                        rocket.style.transform = "translateY(0)";
+                        exhaust.classList.add('hidden');
+                        btn.disabled = false;
+                        btn.innerText = "Запуск ракеты!";
+                        setTimeout(() => rocket.style.transition = "none", 2000);
+                    }, 1000);
+                }
+            }, 30);
+        }
+
+        // --- ТРЕНАЖЕР: КВИЗ ---
+        const quizData = [
+            { q: "f(x) = x⁵", o: ["5x⁴", "x⁶", "5x", "x⁴"], a: 0 },
+            { q: "f(x) = 10", o: ["10", "1", "0", "x"], a: 2 },
+            { q: "f(x) = 3x²", o: ["6x", "3x", "x³", "6"], a: 0 },
+            { q: "f(x) = sin(x)", o: ["-sin(x)", "cos(x)", "-cos(x)", "1"], a: 1 },
+            { q: "f(x) = e^x", o: ["xe^{x-1}", "e^x", "ln(x)", "1"], a: 1 },
+            { q: "f(x) = x² + x", o: ["2x", "x+1", "2x+1", "2"], a: 2 },
+            { q: "f(x) = cos(x)", o: ["sin(x)", "-sin(x)", "cos(x)", "0"], a: 1 },
+            { q: "f(x) = 1/x", o: ["ln(x)", "1/x²", "-1/x²", "x"], a: 2 },
+            { q: "f(x) = 4x³", o: ["12x²", "4x²", "12x", "x⁴"], a: 0 },
+            { q: "f(x) = ln(x)", o: ["e^x", "1/x", "1", "x"], a: 1 }
+        ];
+
+        let qCurrent = 0;
+        let qScore = 0;
+
+        function startAdvancedQuiz() {
+            qCurrent = 0;
+            qScore = 0;
+            document.getElementById('q-intro').classList.add('hidden');
+            document.getElementById('q-finish').classList.add('hidden');
+            document.getElementById('q-active').classList.remove('hidden');
+            showQ();
+        }
+
+        function showQ() {
+            const data = quizData[qCurrent];
+            document.getElementById('q-num').innerText = qCurrent + 1;
+            document.getElementById('q-score').innerText = qScore;
+            document.getElementById('q-text').innerText = data.q;
+            document.getElementById('q-feedback').innerText = "";
+
+            const box = document.getElementById('q-options');
+            box.innerHTML = '';
+            data.o.forEach((opt, idx) => {
+                const b = document.createElement('button');
+                b.className = "p-4 bg-white/5 border border-white/10 rounded-xl hover:bg-cyan-500/20 hover:border-cyan-500/50 transition-all mono text-lg";
+                b.innerText = opt;
+                b.onclick = () => checkQ(idx);
+                box.appendChild(b);
+            });
+        }
+
+        function checkQ(idx) {
+            const data = quizData[qCurrent];
+            const feed = document.getElementById('q-feedback');
+            if(idx === data.a) {
+                qScore++;
+                feed.innerText = "Правильно!";
+                feed.className = "text-green-400 font-bold";
+            } else {
+                feed.innerText = "Ошибка! Правильно: " + data.o[data.a];
+                feed.className = "text-red-400 font-bold";
+            }
+
+            setTimeout(() => {
+                qCurrent++;
+                if(qCurrent < quizData.length) showQ();
+                else finishQ();
+            }, 1000);
+        }
+
+        function finishQ() {
+            document.getElementById('q-active').classList.add('hidden');
+            document.getElementById('q-finish').classList.remove('hidden');
+            document.getElementById('final-score').innerText = `${qScore} / ${quizData.length}`;
+            const msg = document.getElementById('final-msg');
+            if(qScore === 10) msg.innerText = "Абсолютный Мастер! Ньютон бы тобой гордился.";
+            else if(qScore > 7) msg.innerText = "Отличный результат! Почти безупречно.";
+            else msg.innerText = "Хорошая попытка, но стоит еще раз заглянуть в правила.";
+        }
+
+        // --- SANDBOX: ПЛОТТЕР ---
+        let sandChart;
+        function updateSandboxChart() {
+            const input = document.getElementById('sandboxInput').value;
+            const outDeriv = document.getElementById('sandboxDerivative');
+
+            try {
+                const node = math.parse(input);
+                const deriv = math.derivative(input, 'x');
+                outDeriv.innerText = deriv.toString();
+
+                const xArr = [], yArr = [], dyArr = [];
+                for(let x = -5; x <= 5; x += 0.2) {
+                    xArr.push(x.toFixed(1));
+                    try {
+                        yArr.push(node.evaluate({x: x}));
+                        dyArr.push(deriv.evaluate({x: x}));
+                    } catch(e) {
+                        yArr.push(null); dyArr.push(null);
+                    }
+                }
+
+                if(sandChart) sandChart.destroy();
+                const ctx = document.getElementById('sandboxChart').getContext('2d');
+                sandChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: xArr,
+                        datasets: [
+                            {
+                                label: 'f(x)',
+                                data: yArr,
+                                borderColor: '#3b82f6',
+                                borderWidth: 3,
+                                pointRadius: 0,
+                                tension: 0.3
+                            },
+                            {
+                                label: "f'(x)",
+                                data: dyArr,
+                                borderColor: '#a855f7',
+                                borderDash: [5, 5],
+                                borderWidth: 2,
+                                pointRadius: 0,
+                                tension: 0.3
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { intersect: false, mode: 'index' },
+                        plugins: {
+                            legend: { labels: { color: '#94a3b8', font: { family: 'JetBrains Mono' } } }
+                        },
+                        scales: {
+                            x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b' } },
+                            y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b' }, min: -15, max: 15 }
+                        }
+                    }
+                });
+
+            } catch(e) {
+                outDeriv.innerText = "Ошибка ввода";
+            }
+        }
+
+        // Первичный запуск
+        window.onload = () => {
+            switchTab('intro');
+        };
+    </script>
+</body>
+</html>
